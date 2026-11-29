@@ -24,7 +24,9 @@ export default function Footer() {
   return (
     <footer id="site-footer" className="relative isolate mt-24 w-full overflow-hidden bg-brand-50 pb-8 pt-20 text-ink-900 md:mt-32">
       {/* the logo's confetti, scattered along the top edge */}
-      <Confetti count={60} seed={17} minRadius={2.5} maxRadius={10} className="footer-confetti absolute inset-x-0 top-0 -z-10 h-28" />
+      <div aria-hidden="true" className="footer-confetti pointer-events-none absolute inset-x-0 top-0 -z-10 h-28">
+        <Confetti parallax depth={0.5} bleed={1.5} count={60} seed={17} minRadius={2.5} maxRadius={10} className="absolute inset-0 overflow-visible" />
+      </div>
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-4 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr]">
         {/* Brand */}
         <div className="flex flex-col gap-4">

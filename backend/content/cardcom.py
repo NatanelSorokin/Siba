@@ -27,6 +27,10 @@ class PaymentError(Exception):
     """Cardcom couldn't be reached, or refused the request. Message is for logs, not customers."""
 
 
+class BitUnavailable(PaymentError):
+    """The terminal gave no Bit link: Bit isn't enabled on it."""
+
+
 # Cardcom's own domains. The payment page address comes back from Cardcom's API; the
 # browser is only ever sent to one of these, so a bad answer can't redirect customers elsewhere.
 CARDCOM_DOMAINS = ('cardcom.solutions', 'cardcom.co.il')
@@ -81,7 +85,10 @@ def money(value: Decimal) -> float:
 
 
 def create_payment_page(order, site_url: str, max_payments: int) -> tuple[str, str]:
-    """Opens a Cardcom payment page for the order. Returns (LowProfileId, page address)."""
+    """
+    Opens a Cardcom payment page for the order. Returns (LowProfileId, address to send
+    the customer to): the card page, or for a Bit order, the page's Bit link (UrlToBit).
+    """
     order_page = f'{site_url}/order/{order.token}'
     payload = {
         'TerminalNumber': _terminal(),
@@ -102,7 +109,8 @@ def create_payment_page(order, site_url: str, max_payments: int) -> tuple[str, s
             'CardOwnerPhoneValue': order.customer_phone[:50],
             'CardOwnerEmailValue': order.customer_email[:50],
         },
-        'AdvancedDefinition': {'MinNumOfPayments': 1, 'MaxNumOfPayments': max(1, min(12, max_payments))},
+        # Bit pays in one go; installments are for cards.
+        'AdvancedDefinition': {'MinNumOfPayments': 1, 'MaxNumOfPayments': 1 if order.payment_method == 'bit' else max(1, min(12, max_payments))},
     }
     if settings.CARDCOM_CREATE_DOCUMENT:
         products = [
@@ -122,6 +130,10 @@ def create_payment_page(order, site_url: str, max_payments: int) -> tuple[str, s
     if data.get('ResponseCode') != 0:
         raise PaymentError(f'Create refused: code {data.get("ResponseCode")}')
     lowprofile_id, url = str(data.get('LowProfileId') or ''), data.get('Url')
+    if order.payment_method == 'bit':
+        url = data.get('UrlToBit')
+        if not is_payment_page_url(url):
+            raise BitUnavailable('Create answered without a Bit link (is Bit enabled on the terminal?)')
     if not lowprofile_id or not is_payment_page_url(url):
         raise PaymentError('Create answered without a valid payment page')
     return lowprofile_id, url
@@ -162,12 +174,16 @@ def verify(order, result: dict) -> dict:
         return {'paid': False, 'final': True, 'error': 'currency mismatch'}
 
     last4 = str(deal.get('Last4CardDigitsString') or deal.get('Last4CardDigits') or '')[-4:]
+    # Where the money came from: Cardcom names external sources (Bit, PayPal, Apple Pay…).
+    source = f"{result.get('ExternalPaymentVector') or ''} {deal.get('ExternalPaymentVector') or ''}".lower()
+    paid_with = 'bit' if 'bit' in source else ('card' if source.strip() or last4.isdigit() else '')
     payments = deal.get('NumberOfPayments')
     return {
         'paid': True,
         'final': True,
         'transaction_id': str(deal.get('TranzactionId') or result.get('TranzactionId') or '')[:32],
         'approval_number': str(deal.get('ApprovalNumber') or '')[:32],
-        'card_last4': last4 if last4.isdigit() else '',
+        'card_last4': last4 if last4.isdigit() and paid_with != 'bit' else '',
+        'paid_with': paid_with,
         'num_payments': payments if isinstance(payments, int) and 0 < payments < 100 else None,
     }

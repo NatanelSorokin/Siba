@@ -26,6 +26,16 @@ class OrderError(ValueError):
 
 
 PHONE = re.compile(r'[0-9+\-\s()]{9,20}')
+# An Israeli number once spaces, dashes and the +972 prefix are dropped: mobile and
+# 07x numbers have 10 digits (05x-xxxxxxx), landlines 9 (0x-xxxxxxx).
+ISRAELI_PHONE = re.compile(r'0(?:5\d{8}|7\d{8}|[23489]\d{7})')
+
+
+def israeli_phone(phone: str) -> bool:
+    digits = re.sub(r'\D', '', phone)
+    if digits.startswith('972'):
+        digits = '0' + digits[3:].lstrip('0')
+    return bool(PHONE.fullmatch(phone)) and bool(ISRAELI_PHONE.fullmatch(digits))
 
 
 def checkout_settings(content: dict) -> dict:
@@ -38,6 +48,8 @@ def checkout_settings(content: dict) -> dict:
         'deliveryFee': fee if fee is not None else Decimal('0'),
         'pickup': bool(c.get('pickupEnabled', True)),
         'maxPayments': payments if isinstance(payments, int) and 1 <= payments <= 12 else 1,
+        # Bit through Cardcom's payment page (Bit must also be enabled on the Cardcom terminal).
+        'bit': c.get('bitEnabled', True) is not False,
     }
 
 
@@ -148,8 +160,8 @@ def build_order(data: dict, content: dict) -> Order:
     customer = data.get('customer') if isinstance(data.get('customer'), dict) else {}
     name = _text(customer, 'name', 80, label='שם מלא')
     phone = _text(customer, 'phone', 20, label='טלפון')
-    if not PHONE.fullmatch(phone) or len(re.sub(r'\D', '', phone)) < 9:
-        raise OrderError('מספר הטלפון לא תקין.')
+    if not israeli_phone(phone):
+        raise OrderError('מספר הטלפון לא תקין. לדוגמה: 050-1234567.')
     email = _text(customer, 'email', 120, label='כתובת דוא"ל')
     try:
         validate_email(email)
@@ -160,14 +172,20 @@ def build_order(data: dict, content: dict) -> Order:
     delivery = data.get('delivery') if isinstance(data.get('delivery'), dict) else {}
     method = delivery.get('method')
     if method == Order.DELIVERY and options['delivery']:
-        address = _text(delivery, 'address', 120, label='כתובת למשלוח')
         city = _text(delivery, 'city', 60, label='עיר')
+        street = _text(delivery, 'street', 80, label='רחוב')
+        number = _text(delivery, 'houseNumber', 10, label='מספר בית')
+        apartment = _text(delivery, 'apartment', 25, required=False, label='דירה')
+        address = f'{street} {number}' + (f', {apartment}' if apartment else '')
         fee = options['deliveryFee']
     elif method == Order.PICKUP and options['pickup']:
         address, city, fee = '', '', Decimal('0')
     else:
         raise OrderError('נא לבחור משלוח או איסוף עצמי.')
-    notes = _text(data, 'notes', 500, required=False, label='הערות')
+    notes = _text(data, 'notes', 500, required=False, label='הערות למשלוח')
+    payment = data.get('payment', Order.CARD)
+    if payment not in (Order.CARD, Order.BIT) or (payment == Order.BIT and not options['bit']):
+        raise OrderError('נא לבחור אמצעי תשלום.')
 
     return Order(
         items=items,
@@ -181,6 +199,7 @@ def build_order(data: dict, content: dict) -> Order:
         address=address,
         city=city,
         notes=notes,
+        payment_method=payment,
     )
 
 

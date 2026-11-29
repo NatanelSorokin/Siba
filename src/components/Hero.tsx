@@ -24,15 +24,10 @@ export default function Hero() {
   const eyebrowLang = /[֐-׿]/.test(hero.eyebrow) ? undefined : 'en';
   return (
     <section aria-labelledby="hero-title" className="relative isolate overflow-hidden">
-      {/* The logo's confetti field */}
-      <Confetti
-        animate
-        count={120}
-        seed={11}
-        minRadius={3}
-        maxRadius={14}
-        className="hero-confetti-fade absolute inset-0 -z-10"
-      />
+      {/* The logo's confetti field; its dots drift in depth layers as the page scrolls */}
+      <div aria-hidden="true" className="hero-confetti-fade pointer-events-none absolute inset-0 -z-10">
+        <Confetti animate parallax count={120} seed={11} minRadius={3} maxRadius={14} className="absolute inset-0 overflow-visible" />
+      </div>
 
       <div className="mx-auto flex max-w-7xl flex-col items-center px-4 pb-24 pt-8 sm:px-6 md:pb-20 md:pt-12">
         <div className="relative">

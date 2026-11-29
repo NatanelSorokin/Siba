@@ -377,7 +377,13 @@ export function CheckoutSection() {
         />
       </Group>
 
-      <Group title="תשלומים" description="כמה תשלומים הלקוח יכול לבחור בעמוד התשלום. חלוקה לתשלומים צריכה להיות מאושרת גם במסוף ב-Cardcom.">
+      <Group title="אמצעי תשלום" description="הלקוח בוחר בעמוד התשלום איך לשלם. כרטיס אשראי זמין תמיד.">
+        <Toggle
+          label="תשלום ב-Bit"
+          hint="צריך שהשירות יהיה מופעל גם במסוף שלכם ב-Cardcom. אם לא, הלקוח יתבקש לשלם בכרטיס."
+          checked={c.bitEnabled}
+          onChange={(v) => update((d) => void (d.checkout.bitEnabled = v))}
+        />
         <Select
           label="מספר תשלומים מרבי"
           value={String(c.maxPayments)}

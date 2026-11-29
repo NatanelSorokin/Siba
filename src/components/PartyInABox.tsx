@@ -52,7 +52,9 @@ export default function PartyInABox({ onAddToCart }: { onAddToCart: (tier: Tier)
   return (
     <section aria-labelledby="packages-title" className="mx-auto w-full max-w-7xl px-4 pt-20 sm:px-6 md:pt-28" id="party-in-a-box">
       <div className="relative isolate overflow-hidden rounded-[2rem] bg-brand-50 p-5 ring-1 ring-brand-100 sm:p-8 lg:p-12">
-        <Confetti count={70} seed={5} minRadius={2} maxRadius={9} className="confetti-texture absolute inset-0 -z-10 opacity-70" />
+        <div aria-hidden="true" className="confetti-texture pointer-events-none absolute inset-0 -z-10 opacity-70">
+          <Confetti parallax count={70} seed={5} minRadius={2} maxRadius={9} className="absolute inset-0 overflow-visible" />
+        </div>
         {/* Header & theme switch */}
         <div className="flex flex-col items-start justify-between gap-6 pb-10 lg:flex-row lg:items-end">
           <div className="max-w-2xl">

@@ -225,6 +225,7 @@
     "deliveryEnabled": false,
     "deliveryFee": "",
     "pickupEnabled": true,
-    "maxPayments": 1
+    "maxPayments": 1,
+    "bitEnabled": true
   }
 }

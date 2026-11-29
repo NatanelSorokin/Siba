@@ -26,6 +26,7 @@ export type AdminOrder = {
   transactionId: string;
   approvalNumber: string;
   cardLast4: string;
+  paymentMethod: 'card' | 'bit';
   paymentError: string;
 };
 
@@ -242,7 +243,7 @@ function OrderCard({ order: o, busy, onStatus, onSaved }: { order: AdminOrder; b
           {o.transactionId && (
             <p className="mt-1 text-sm text-ink-600">
               עסקה {o.transactionId}
-              {o.cardLast4 && ` · כרטיס ${o.cardLast4}`}
+              {o.paymentMethod === 'bit' ? ' · שולם ב-Bit' : o.cardLast4 && ` · כרטיס ${o.cardLast4}`}
               {o.numPayments && o.numPayments > 1 ? ` · ${o.numPayments} תשלומים` : ''}
             </p>
           )}

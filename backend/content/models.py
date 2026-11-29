@@ -119,6 +119,10 @@ class Order(models.Model):
     lowprofile_id = models.CharField('מזהה עמוד תשלום', max_length=64, blank=True, db_index=True)
     transaction_id = models.CharField('מספר עסקה', max_length=32, blank=True)
     approval_number = models.CharField('מספר אישור', max_length=32, blank=True)
+    # How the customer chose to pay, then how they actually paid (Cardcom's answer wins).
+    CARD, BIT = 'card', 'bit'
+    PAYMENT_METHODS = [(CARD, 'כרטיס אשראי'), (BIT, 'Bit')]
+    payment_method = models.CharField('אמצעי תשלום', max_length=8, choices=PAYMENT_METHODS, default=CARD)
     card_last4 = models.CharField('4 ספרות אחרונות', max_length=4, blank=True)
     num_payments = models.PositiveSmallIntegerField('מספר תשלומים', null=True, blank=True)
     payment_error = models.CharField('שגיאת תשלום', max_length=250, blank=True)

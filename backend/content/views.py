@@ -327,6 +327,8 @@ def refresh_payment(order: Order) -> Order:
             order.transaction_id = outcome['transaction_id']
             order.approval_number = outcome['approval_number']
             order.card_last4 = outcome['card_last4']
+            if outcome.get('paid_with'):
+                order.payment_method = outcome['paid_with']
             order.num_payments = outcome['num_payments']
             order.payment_error = ''
             take_from_stock(order)
@@ -353,6 +355,7 @@ def checkout_options(request):
             'deliveryFee': str(options['deliveryFee']),
             'pickup': options['pickup'],
             'maxPayments': options['maxPayments'],
+            'bit': options['bit'],
         }
     )
 
@@ -379,6 +382,12 @@ def create_order(request):
     order.save()
     try:
         order.lowprofile_id, url = cardcom.create_payment_page(order, site_url(request), checkout_settings(content)['maxPayments'])
+    except cardcom.BitUnavailable as e:
+        log.error('No Bit link for order %s: %s', order.number, e)
+        order.status = Order.FAILED
+        order.payment_error = 'Bit לא זמין במסוף'
+        order.save()
+        return error('התשלום ב-Bit לא זמין כרגע. אפשר לחזור ולבחור תשלום בכרטיס אשראי.', 502)
     except cardcom.PaymentError as e:
         log.error('Could not open a Cardcom payment page for order %s: %s', order.number, e)
         order.status = Order.FAILED
@@ -438,6 +447,7 @@ def order_admin_payload(order: Order):
         'transactionId': order.transaction_id,
         'approvalNumber': order.approval_number,
         'cardLast4': order.card_last4,
+        'paymentMethod': order.payment_method,
         'paymentError': order.payment_error,
         'staffNote': order.staff_note,
     }

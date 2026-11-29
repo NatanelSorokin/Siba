@@ -24,21 +24,32 @@ CARDCOM = dict(CARDCOM_TERMINAL='1000', CARDCOM_API_NAME='test-api-name', SITE_U
 class FakeCardcom:
     """Stands in for Cardcom's API: answers Create and GetLpResult, and records every call."""
 
-    def __init__(self, paid=True, amount=None, page_url='https://secure.cardcom.solutions/External/LowProfile.aspx?x=1'):
+    def __init__(self, paid=True, amount=None, page_url='https://secure.cardcom.solutions/External/LowProfile.aspx?x=1',
+                 bit_url='https://secure.cardcom.solutions/api/LPC5/Bit?x=1', paid_with_bit=False):
         self.calls = []
         self.paid = paid
         self.amount = amount
         self.page_url = page_url
+        self.bit_url = bit_url
+        self.paid_with_bit = paid_with_bit
 
     def __call__(self, path, payload):
         self.calls.append((path, payload))
         if path.endswith('/Create'):
             self.created = payload
-            return {'ResponseCode': 0, 'LowProfileId': LP_ID, 'Url': self.page_url}
+            return {'ResponseCode': 0, 'LowProfileId': LP_ID, 'Url': self.page_url, 'UrlToBit': self.bit_url}
         if path.endswith('/GetLpResult'):
             if not self.paid:
                 return {'ResponseCode': 0, 'LowProfileId': LP_ID, 'TerminalNumber': 1000, 'TranzactionInfo': {'ResponseCode': 33, 'Description': 'declined'}}
             amount = self.amount if self.amount is not None else self.created['Amount']
+            if self.paid_with_bit:
+                return {
+                    'ResponseCode': 0,
+                    'LowProfileId': LP_ID,
+                    'TerminalNumber': 1000,
+                    'ExternalPaymentVector': 'Bit',
+                    'TranzactionInfo': {'ResponseCode': 0, 'TranzactionId': 555, 'Amount': amount, 'CoinId': 1, 'NumberOfPayments': 1},
+                }
             return {
                 'ResponseCode': 0,
                 'LowProfileId': LP_ID,
@@ -101,10 +112,65 @@ class CheckoutTests(TestCase):
         self.assertEqual(fake.created['Amount'], 310.5)
         self.assertEqual(order.status, Order.PENDING)
 
-    def test_delivery_fee_is_added(self):
-        res, _ = self.order(cart(delivery={'method': 'delivery', 'address': 'הרצל 1', 'city': 'תל אביב'}))
+    # payment method ----------------------------------------------------------
+
+    def test_card_is_the_default_and_offers_installments(self):
+        res, fake = self.order()
+        self.assertEqual(res.json()['paymentUrl'], fake.page_url)
+        self.assertEqual(Order.objects.get().payment_method, Order.CARD)
+        self.assertEqual(fake.created['AdvancedDefinition']['MaxNumOfPayments'], 3)
+
+    def test_bit_order_goes_to_the_bit_link_in_one_payment(self):
+        self.assertTrue(self.client.get('/api/checkout/').json()['bit'])
+        res, fake = self.order(cart(payment='bit'))
         self.assertEqual(res.status_code, 201, res.content)
-        self.assertEqual(Order.objects.get().total, Decimal('328.00'))
+        self.assertEqual(res.json()['paymentUrl'], fake.bit_url)
+        self.assertEqual(fake.created['AdvancedDefinition']['MaxNumOfPayments'], 1)
+        self.assertEqual(Order.objects.get().payment_method, Order.BIT)
+
+    def test_bit_paid_order_is_recorded_as_bit(self):
+        ShopSettings.objects.update_or_create(pk=1, defaults={'notify_email': 'owner@shop.example'})
+        fake = FakeCardcom(paid_with_bit=True)
+        with self.captureOnCommitCallbacks(execute=True):
+            res, _ = self.order(cart(payment='bit'), fake=fake)
+            with mock.patch('content.cardcom._post', fake):
+                self.client.get(f"/api/orders/{res.json()['token']}/")
+        order = Order.objects.get()
+        self.assertEqual((order.status, order.payment_method, order.card_last4), (Order.PAID, Order.BIT, ''))
+        self.assertIn('Bit', mail.outbox[0].body)
+
+    def test_bit_link_must_be_cardcoms_and_present(self):
+        for bad in (None, '', 'https://evil.example/Bit', 'http://secure.cardcom.solutions/Bit'):
+            cache.clear()
+            res, _ = self.order(cart(payment='bit'), fake=FakeCardcom(bit_url=bad))
+            self.assertEqual(res.status_code, 502, bad)
+            self.assertIn('Bit', res.json()['error'])
+        self.assertFalse(Order.objects.exclude(status=Order.FAILED).exists())
+
+    def test_unknown_or_disabled_payment_method_is_refused(self):
+        self.assertEqual(self.order(cart(payment='paypal'))[0].status_code, 400)
+        content = SiteContent.load()
+        content.published['checkout']['bitEnabled'] = False
+        content.save()
+        self.assertFalse(self.client.get('/api/checkout/').json()['bit'])
+        res, fake = self.order(cart(payment='bit'))
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(fake.calls, [])
+
+    def test_delivery_fee_is_added(self):
+        res, _ = self.order(cart(delivery={'method': 'delivery', 'city': 'תל אביב', 'street': 'הרצל', 'houseNumber': '12א', 'apartment': 'דירה 4, קומה 2'}))
+        self.assertEqual(res.status_code, 201, res.content)
+        order = Order.objects.get()
+        self.assertEqual(order.total, Decimal('328.00'))
+        self.assertEqual((order.address, order.city), ('הרצל 12א, דירה 4, קומה 2', 'תל אביב'))
+
+    def test_israeli_phone_numbers(self):
+        for phone in ('050-1234567', '0501234567', '+972 50 123 4567', '03-5551234', '077-1234567', '(04) 8123456'):
+            cache.clear()
+            self.assertEqual(self.order(cart(customer={'name': 'דנה כהן', 'phone': phone, 'email': 'a@b.co'}))[0].status_code, 201, phone)
+        for phone in ('123456789', '050-123456', '0501234567890', '1-800-123-456', '06-1234567'):
+            cache.clear()
+            self.assertEqual(self.order(cart(customer={'name': 'דנה כהן', 'phone': phone, 'email': 'a@b.co'}))[0].status_code, 400, phone)
 
     def test_unknown_unavailable_and_bad_quantities_are_refused(self):
         for items in (
@@ -124,7 +190,8 @@ class CheckoutTests(TestCase):
         self.assertEqual(self.order(cart(acceptedTerms=False))[0].status_code, 400)
         self.assertEqual(self.order(cart(customer={'name': 'x', 'phone': '123', 'email': 'a@b.co'}))[0].status_code, 400)
         self.assertEqual(self.order(cart(customer={'name': 'x', 'phone': '0501234567', 'email': 'nope'}))[0].status_code, 400)
-        self.assertEqual(self.order(cart(delivery={'method': 'delivery', 'address': '', 'city': ''}))[0].status_code, 400)
+        self.assertEqual(self.order(cart(delivery={'method': 'delivery', 'city': '', 'street': '', 'houseNumber': ''}))[0].status_code, 400)
+        self.assertEqual(self.order(cart(delivery={'method': 'delivery', 'city': 'חיפה', 'street': 'הנביאים', 'houseNumber': ''}))[0].status_code, 400)
 
     # leaks and redirects -----------------------------------------------------
 

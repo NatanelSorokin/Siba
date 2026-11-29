@@ -31,6 +31,8 @@ def new_order_message(order: Order) -> tuple[str, str]:
     if order.delivery_fee:
         delivery += f' ({_money(float(order.delivery_fee))})'
     payments = f', ב-{order.num_payments} תשלומים' if order.num_payments and order.num_payments > 1 else ''
+    if order.payment_method == Order.BIT:
+        payments = ', ב-Bit'
     link = f'{settings.SITE_URL}/admin/orders' if settings.SITE_URL else '/admin/orders'
     subject = f'הזמנה חדשה באתר: {order.number}, {_money(float(order.total))}'
     body = '\n'.join(

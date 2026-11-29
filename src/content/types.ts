@@ -92,6 +92,8 @@ export type CheckoutSettings = {
   pickupEnabled: boolean;
   /** Most installments a customer may choose on the payment page (1 = none) */
   maxPayments: number;
+  /** Offer Bit next to credit cards (Bit must also be enabled on the Cardcom terminal) */
+  bitEnabled: boolean;
 };
 
 export type SiteContent = {

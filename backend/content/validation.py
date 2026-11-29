@@ -113,6 +113,8 @@ def _check_catalog(data):
         if not isinstance(checkout, dict):
             raise ContentError('הגדרות התשלום: מבנה לא תקין.')
         _price(checkout.get('deliveryFee', ''), 'דמי המשלוח')
+        if not isinstance(checkout.get('bitEnabled', True), bool):
+            raise ContentError('הגדרות התשלום: Bit צריך להיות מופעל או כבוי.')
         payments = checkout.get('maxPayments', 1)
         if not isinstance(payments, int) or isinstance(payments, bool) or not 1 <= payments <= 12:
             raise ContentError('מספר התשלומים המרבי צריך להיות בין 1 ל-12.')

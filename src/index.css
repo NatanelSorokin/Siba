@@ -227,6 +227,11 @@
   animation: rise-in 700ms var(--ease-out-expo) both;
 }
 
+/* Hero parallax layers: moved by Confetti from the scroll position */
+.confetti-layer {
+  will-change: transform;
+}
+
 .hero-disc {
   animation: disc-in 800ms var(--ease-out-expo) both;
 }
@@ -266,6 +271,9 @@
   .sticker {
     animation: none;
     transform: rotate(-7deg);
+  }
+  .confetti-layer {
+    transform: none !important;
   }
   /* keep state changes (colour, opacity) but drop movement */
   .motion-zoom {
