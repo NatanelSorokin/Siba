@@ -22,12 +22,12 @@ const serviceLinks = [
 export default function Footer() {
   const { business, footer } = useContent();
   return (
-    <footer id="site-footer" className="relative isolate mt-24 w-full overflow-hidden bg-brand-50 pb-8 pt-20 text-ink-900 md:mt-32">
+    <footer id="site-footer" className="relative isolate mt-16 w-full overflow-hidden bg-brand-50 pb-[max(2rem,env(safe-area-inset-bottom))] pt-16 text-ink-900 sm:mt-24 sm:pt-20 md:mt-32">
       {/* the logo's confetti, scattered along the top edge */}
       <div aria-hidden="true" className="footer-confetti pointer-events-none absolute inset-x-0 top-0 -z-10 h-28">
         <Confetti parallax depth={0.5} bleed={1.5} count={60} seed={17} minRadius={2.5} maxRadius={10} className="absolute inset-0 overflow-visible" />
       </div>
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-4 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-9 px-4 sm:gap-12 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr]">
         {/* Brand */}
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-3">
@@ -61,7 +61,7 @@ export default function Footer() {
         </div>
 
         {/* Service links */}
-        <nav aria-labelledby="footer-service-title" className="flex flex-col gap-4">
+        <nav aria-labelledby="footer-service-title" className="flex flex-col gap-2 sm:gap-4">
           <h2 id="footer-service-title" className="text-base font-bold text-ink-900">
             הגנת הצרכן ושירות
           </h2>
@@ -127,7 +127,7 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="mx-auto mt-14 flex max-w-7xl flex-col items-center gap-3 border-t border-ink-100 px-4 pt-6 text-center text-sm text-ink-600 sm:px-6">
+      <div className="mx-auto mt-10 flex max-w-7xl flex-col sm:mt-14 items-center gap-3 border-t border-ink-100 px-4 pt-6 text-center text-sm text-ink-600 sm:px-6">
         <p className="text-ink-500">
           © כל הזכויות שמורות ל{business.legalName}{business.domain && ` (${business.domain})`}. מופעל על פי חוקי מדינת ישראל וחוק הגנת הצרכן תשמ"א-1981.
         </p>

@@ -57,6 +57,7 @@ def validate_content(data) -> dict:
 INSTAGRAM_HANDLE = re.compile(r'[A-Za-z0-9._]{0,30}')
 # Shekels with up to 2 decimals, or empty (not for sale yet).
 PRICE = re.compile(r'(?:\d{1,6}(?:\.\d{1,2})?)?')
+MAX_EXTRA_IMAGES = 5
 CATEGORY_ID = re.compile(r'[a-z0-9][a-z0-9-]{0,39}')
 ITEM_ID = re.compile(r'[A-Za-z0-9_-]{1,40}')
 
@@ -101,6 +102,16 @@ def _check_catalog(data):
             name = p.get('name') or p.get('id')
             _price(p.get('price', ''), f'מוצר "{name}"')
             _price(p.get('oldPrice', ''), f'מוצר "{name}" (מחיר לפני הנחה)')
+            for key, label in (('brand', 'המותג'), ('color', 'הצבע')):
+                value = p.get(key, '')
+                if not isinstance(value, str) or len(value) > 40:
+                    raise ContentError(f'מוצר "{name}": {label} צריך להיות טקסט קצר, עד 40 תווים.')
+            images = p.get('images', [])
+            if not isinstance(images, list) or len(images) > MAX_EXTRA_IMAGES:
+                raise ContentError(f'מוצר "{name}": אפשר להוסיף עד {MAX_EXTRA_IMAGES} תמונות נוספות.')
+            for url in images:
+                if not isinstance(url, str) or (url.strip() and not _image_allowed(url.strip())):
+                    raise ContentError(f'מוצר "{name}": תמונה מאתר חיצוני. מעלים את התמונה דרך כפתור ההעלאה, כדי שפרטי הגולשים לא יועברו לאתרים אחרים.')
 
     tiers = _list(((data.get('packages') or {}).get('tiers', [])), 'חבילות')
     _unique_ids(tiers, ITEM_ID, 'חבילה', 'אותיות באנגלית, ספרות, מקף וקו תחתון.')

@@ -240,3 +240,33 @@ class InstagramTests(TestCase):
     def test_links_and_odd_characters_are_rejected(self):
         for bad in ['https://evil.example/x', 'javascript:alert(1)', 'a b', 'x' * 31]:
             self.assertEqual(self.save(bad).status_code, 400, bad)
+
+
+@override_settings(MEDIA_ROOT=TEMP_MEDIA)
+class ProductFieldsTests(TestCase):
+    """The category page's filters (brand, colour) and the product's extra photos."""
+
+    def setUp(self):
+        cache.clear()
+        self.client.force_login(get_user_model().objects.create_user('owner', password=PASSWORD, is_staff=True))
+
+    def save(self, **fields):
+        draft = SiteContent.load().draft
+        draft['catalog']['categories'] = [{'id': 'sweets', 'name': 'ממתקים', 'description': ''}]
+        product = {'id': 'p-1', 'categoryId': 'sweets', 'name': 'סוכריות', 'description': '', 'price': '12.90',
+                   'oldPrice': '', 'image': '', 'images': [], 'brand': '', 'color': '', 'stock': ''}
+        product.update(fields)
+        draft['catalog']['products'] = [product]
+        return self.client.put('/api/admin/content/', json.dumps({'draft': draft}), content_type='application/json')
+
+    def test_brand_colour_and_own_photos_are_saved(self):
+        res = self.save(brand='ספרינג', color='ורוד', images=['/media/a.webp', '/media/b.webp'])
+        self.assertEqual(res.status_code, 200, res.content)
+
+    def test_photos_from_other_sites_are_rejected(self):
+        self.assertEqual(self.save(images=['https://tracker.example.com/pixel.png']).status_code, 400)
+
+    def test_too_many_photos_or_overlong_fields_are_rejected(self):
+        self.assertEqual(self.save(images=['/media/x.webp'] * 6).status_code, 400)
+        self.assertEqual(self.save(brand='x' * 41).status_code, 400)
+        self.assertEqual(self.save(color=['ורוד']).status_code, 400)

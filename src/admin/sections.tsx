@@ -1,11 +1,11 @@
 import { AlertTriangle, Check } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { api } from '../api';
-import { BLANK_PRODUCT } from '../content/store';
+import { BLANK_PRODUCT, MAX_EXTRA_IMAGES } from '../content/store';
 import { useEditor } from './adminStore';
 import type { Link, Product, SiteContent, Tier, TierTone } from '../content/types';
 import { instagramHandle } from '../legal/business';
-import { CardList, Group, ImageField, inputClass, RowInput, RowList, Select, TextField, Toggle } from './fields';
+import { CardList, GalleryField, Group, ImageField, inputClass, RowInput, RowList, Select, TextField, Toggle } from './fields';
 
 type Update = (recipe: (draft: SiteContent) => void) => void;
 
@@ -29,7 +29,7 @@ export function BusinessSection() {
 
   return (
     <>
-      <Group title="פרטים מזהים" description='חוק הגנת הצרכן מחייב להציג באתר את שם העסק, מספר הח.פ. והכתובת. הם מוצגים בכותרת התחתונה ובתקנון.'>
+      <Group title="פרטים מזהים" description='חוק הגנת הצרכן מחייב להציג באתר את שם העסק, מספר הח.פ. והכתובת. השם והכתובת מוצגים בכותרת התחתונה; הח.פ. מוצג רק בתקנון, בפרטי העסק.'>
         <TextField label="שם העסק (כפי שמופיע באתר)" value={b.tradeName} onChange={(v) => set((d) => void (d.business.tradeName = v))} />
         <TextField label="שם רשום (כפי שמופיע ברשם החברות)" value={b.legalName} onChange={(v) => set((d) => void (d.business.legalName = v))} />
         <TextField label="ח.פ. / ע.מ." fieldId="companyId" required ltr value={b.companyId} onChange={(v) => set((d) => void (d.business.companyId = v))} />
@@ -206,6 +206,10 @@ export function CatalogSection() {
   const ids = categories.map((c) => c.id);
   const duplicate = ids.find((id, i) => ids.indexOf(id) !== i);
   const [stock, setStock] = useState<Record<string, number>>({});
+  // Brands and colours already used anywhere in the shop, offered while typing so the filters stay tidy.
+  const known = (key: 'brand' | 'color') => [...new Set(products.map((p) => p[key].trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he'));
+  const brands = known('brand');
+  const colors = known('color');
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -247,7 +251,10 @@ export function CatalogSection() {
         </div>
       </Group>
 
-      <Group title="מוצרים" description="מוצר מוצג באתר רק כשיש לו מחיר. המלאי נשמר מיד (בלי פרסום) ויורד עם כל הזמנה ששולמה; כשהוא מגיע ל-0 המוצר מוצג כ&quot;אזל מהמלאי&quot;.">
+      <Group
+        title="מוצרים"
+        description="בוחרים קטגוריה ומוסיפים לה מוצרים: תמונה, שם ומחיר. מוצר מוצג באתר רק כשיש לו מחיר. המותג והצבע משמשים את הסינון בעמוד הקטגוריה. המלאי נשמר מיד (בלי פרסום) ויורד עם כל הזמנה ששולמה; כשהוא מגיע ל-0 המוצר מוצג כ&quot;אזל מהמלאי&quot;."
+      >
         {categories.length === 0 ? (
           <p className="text-sm text-ink-600 sm:col-span-2">קודם מוסיפים קטגוריה.</p>
         ) : (
@@ -258,7 +265,9 @@ export function CatalogSection() {
                 items={visible}
                 itemName="מוצר"
                 title={(p) => p.name}
-                create={(): Product => ({ ...BLANK_PRODUCT, id: `p-${Date.now().toString(36)}`, categoryId: shown })}
+                thumb={(p) => p.image}
+                meta={(p) => (p.price ? `₪${p.price}` : 'בלי מחיר')}
+                create={(): Product => ({ ...BLANK_PRODUCT, images: [], id: `p-${Date.now().toString(36)}`, categoryId: shown })}
                 onChange={(items) =>
                   update((d) => void (d.catalog.products = [...d.catalog.products.filter((p) => p.categoryId !== shown), ...items]))
                 }
@@ -284,8 +293,11 @@ export function CatalogSection() {
                         onChange={(v) => patch({ oldPrice: digits(v) })}
                         hint={off !== null ? `חיסכון של ${off}%. המחיר המחוק חייב להיות מחיר שבו המוצר נמכר בפועל.` : 'ריק = בלי מחיר מחוק.'}
                       />
+                      <TextField label="מותג (לא חובה)" value={p.brand} suggestions={brands} onChange={(v) => patch({ brand: v })} />
+                      <TextField label="צבע (לא חובה)" value={p.color} suggestions={colors} onChange={(v) => patch({ color: v })} />
                       <TextField label="תיאור" multiline value={p.description} onChange={(v) => patch({ description: v })} />
-                      <ImageField label="תמונה" value={p.image} onChange={(v) => patch({ image: v })} />
+                      <ImageField label="תמונה ראשית" value={p.image} onChange={(v) => patch({ image: v })} />
+                      <GalleryField label="תמונות נוספות" value={p.images} max={MAX_EXTRA_IMAGES} onChange={(v) => patch({ images: v })} />
                       <StockField
                         productId={p.id}
                         value={stock[p.id]}
@@ -429,13 +441,13 @@ export function CategoriesSection() {
   return (
     <CardList
       items={content.categories.items}
-      itemName="קטגוריה"
+      itemName="קולקציה"
       title={(c) => c.title}
       create={() => ({ title: '', image: '', href: '#' })}
       onChange={(items) => update((d) => void (d.categories.items = items))}
       render={(c, patch) => (
         <>
-          <TextField label="שם הקטגוריה" value={c.title} onChange={(v) => patch({ title: v })} />
+          <TextField label="שם הקולקציה" value={c.title} onChange={(v) => patch({ title: v })} />
           <TextField label="קישור" ltr value={c.href} onChange={(v) => patch({ href: v })} hint={linkHint} />
           <ImageField label="תמונה" value={c.image} onChange={(v) => patch({ image: v })} />
         </>

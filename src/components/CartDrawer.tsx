@@ -50,8 +50,26 @@ export default function CartDrawer() {
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (isOpen && !dialog.open) dialog.showModal();
-    else if (!isOpen && dialog.open) dialog.close();
+    if (isOpen) {
+      dialog.classList.remove('is-closing');
+      if (!dialog.open) dialog.showModal();
+      return;
+    }
+    if (!dialog.open) return;
+    // Play the opening in reverse (sheet slides out, backdrop fades), then really close.
+    // With motion turned off there are no animations, so it closes at once.
+    let cancelled = false;
+    dialog.classList.add('is-closing');
+    Promise.all(dialog.getAnimations({ subtree: true }).map((a) => a.finished))
+      .catch(() => undefined)
+      .then(() => {
+        if (cancelled) return;
+        dialog.classList.remove('is-closing');
+        dialog.close();
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen]);
 
   // Current name and price from the site's content; products that were removed are flagged.
@@ -63,14 +81,19 @@ export default function CartDrawer() {
       ref={ref}
       aria-labelledby="cart-title"
       onClose={close}
+      onCancel={(e) => {
+        // Escape: animate out like the other ways of closing, instead of vanishing.
+        e.preventDefault();
+        close();
+      }}
       onClick={(e) => e.target === e.currentTarget && close()} // click on the dimmed backdrop
-      className="cart-sheet fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-full max-w-md bg-white p-0 text-ink-900 shadow-[0_0_60px_-10px_rgb(23_15_29/0.45)]"
+      className="cart-sheet fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-[min(90vw,28rem)] max-w-none bg-white sm:w-full sm:max-w-md p-0 text-ink-900 shadow-[0_0_60px_-10px_rgb(23_15_29/0.45)]"
     >
       <div className="flex h-full flex-col">
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-ink-100 px-5 py-4">
-          <h2 id="cart-title" className="font-display text-2xl font-bold">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-ink-100 py-2 pe-2 ps-4 sm:px-5 sm:py-4">
+          <h2 id="cart-title" className="font-display text-xl font-bold sm:text-2xl">
             סל הקניות
-            {count > 0 && <span className="ms-2 text-base font-semibold text-ink-500 tabular-nums">({count})</span>}
+            {count > 0 && <span className="ms-1.5 text-sm font-semibold sm:ms-2 sm:text-base text-ink-500 tabular-nums">({count})</span>}
           </h2>
           <button
             type="button"
@@ -99,12 +122,12 @@ export default function CartDrawer() {
           </div>
         ) : (
           <>
-            <ul data-lenis-prevent className="flex-1 divide-y divide-ink-100 overflow-y-auto px-5">
+            <ul data-lenis-prevent className="flex-1 divide-y divide-ink-100 overflow-y-auto overscroll-contain px-4 sm:px-5">
               {rows.map((r) => (
-                <li key={r.id} className="py-4">
+                <li key={r.id} className="py-3 sm:py-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-bold">{r.name}</p>
+                      <p className="font-bold leading-snug">{r.name}</p>
                       <p className="text-sm text-ink-600 tabular-nums">
                         {r.available ? `${formatPrice(r.price)} ליחידה` : r.soldOut ? 'אזל מהמלאי' : 'המוצר כבר לא זמין באתר'}
                       </p>
@@ -114,7 +137,7 @@ export default function CartDrawer() {
                     </button>
                   </div>
                   {r.available && (
-                    <div className="mt-3 flex items-center justify-between gap-3">
+                    <div className="mt-2 flex items-center justify-between gap-3 sm:mt-3">
                       <div role="group" aria-label={`כמות של ${r.name}`} className="flex items-center rounded-full ring-1 ring-ink-200">
                         <button type="button" className={stepButton} onClick={() => setQty(r.id, r.qty + 1)} disabled={r.qty >= Math.min(MAX_QTY, r.max)} aria-label="הוספת יחידה">
                           <Plus aria-hidden="true" className="size-4" />
@@ -124,7 +147,7 @@ export default function CartDrawer() {
                           <Minus aria-hidden="true" className="size-4" />
                         </button>
                       </div>
-                      <p className="font-display text-xl font-bold tabular-nums">{formatPrice(r.price * r.qty)}</p>
+                      <p className="font-display text-lg font-bold tabular-nums sm:text-xl">{formatPrice(r.price * r.qty)}</p>
                     </div>
                   )}
                   {r.tooMany && (
@@ -136,12 +159,12 @@ export default function CartDrawer() {
               ))}
             </ul>
 
-            <footer className="shrink-0 border-t border-ink-100 bg-ink-50 px-5 pb-5 pt-4">
+            <footer className="shrink-0 border-t border-ink-100 bg-ink-50 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-5 sm:pb-5 sm:pt-4">
               <p className="flex items-baseline justify-between gap-3">
                 <span className="font-semibold">סה"כ, כולל מע"מ</span>
-                <span className="font-display text-3xl font-bold tabular-nums">{formatPrice(total)}</span>
+                <span className="font-display text-2xl font-bold tabular-nums sm:text-3xl">{formatPrice(total)}</span>
               </p>
-              <p className="mt-1 text-sm text-ink-600">
+              <p className="mt-0.5 text-sm text-ink-600 sm:mt-1">
                 {business.shipping.cost ? `משלוח: ${business.shipping.cost}. ` : 'לא כולל משלוח. '}
                 <a href="/shipping" onClick={close} className="font-medium text-brand-700 underline underline-offset-4">
                   מדיניות המשלוחים
@@ -155,12 +178,12 @@ export default function CartDrawer() {
                   close();
                   navigate('/checkout');
                 }}
-                className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-600 font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-ink-300"
+                className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-600 sm:mt-4 font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-ink-300"
               >
                 <CreditCard aria-hidden="true" className="size-5" />
                 להזמנה ולתשלום
               </button>
-              <p className="mt-2 text-center text-sm text-ink-600">
+              <p className="mt-1.5 text-center text-sm text-ink-600 sm:mt-2">
                 {canCheckout ? (
                   <>
                     או בטלפון{' '}

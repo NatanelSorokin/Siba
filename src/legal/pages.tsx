@@ -232,7 +232,7 @@ export function PrivacyPolicy() {
     >
       <Clause title="מי אחראי על המידע">
         <p>
-          {b.legalName}, ח.פ. {req(b.companyId, 'מספר ח.פ.')}, היא בעלת השליטה במאגר המידע. לכל שאלה בנושא פרטיות אפשר
+          {b.legalName} היא בעלת השליטה במאגר המידע. לכל שאלה בנושא פרטיות אפשר
           לפנות אלינו:
         </p>
         <div className="mt-3">

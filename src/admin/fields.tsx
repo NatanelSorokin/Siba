@@ -35,6 +35,8 @@ type TextFieldProps = {
   placeholder?: string;
   /** Lets the overview's checklist jump straight to this field. */
   fieldId?: string;
+  /** Earlier values to pick from while typing. */
+  suggestions?: string[];
 };
 
 export function TextField({
@@ -49,6 +51,7 @@ export function TextField({
   type = 'text',
   placeholder,
   fieldId,
+  suggestions,
 }: TextFieldProps) {
   const uid = useId();
   const id = fieldId ? `field-${fieldId}` : uid;
@@ -75,7 +78,14 @@ export function TextField({
       {multiline ? (
         <textarea {...common} rows={3} className={`${common.className} py-2.5 leading-relaxed`} />
       ) : (
-        <input {...common} type={type} className={`${common.className} h-11`} />
+        <input {...common} type={type} list={suggestions?.length ? `${id}-list` : undefined} className={`${common.className} h-11`} />
+      )}
+      {suggestions && suggestions.length > 0 && (
+        <datalist id={`${id}-list`}>
+          {suggestions.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
       )}
       {(hint || missing) && (
         <p id={`${id}-hint`} className="mt-1.5 text-sm text-ink-600">
@@ -231,6 +241,75 @@ export function ImageField({ label, value, onChange }: { label: string; value: s
   );
 }
 
+/** More photos of one product: a row of thumbnails, each removable, and a button to upload another. */
+export function GalleryField({ label, value, max, onChange }: { label: string; value: string[]; max: number; onChange: (v: string[]) => void }) {
+  const id = useId();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const { uploadImage } = useEditor();
+  const [error, setError] = useState('');
+  const [uploading, setUploading] = useState(false);
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    setError('');
+    setUploading(true);
+    try {
+      const blob = await shrink(file).catch(() => {
+        throw new Error('הקובץ שנבחר אינו תמונה. אפשר להעלות JPG, PNG או WEBP.');
+      });
+      onChange([...value, await uploadImage(blob, file.name.replace(/.[^.]+$/, '') + '.webp')]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setUploading(false);
+    }
+    if (fileRef.current) fileRef.current.value = '';
+  };
+
+  return (
+    <div className="sm:col-span-2">
+      <p id={`${id}-label`} className="mb-1.5 block text-sm font-semibold text-ink-900">
+        {label}
+      </p>
+      <ul className="flex flex-wrap gap-3">
+        {value.map((src, i) => (
+          <li key={src + i} className="relative size-24 overflow-hidden rounded-xl bg-white ring-1 ring-ink-200">
+            <SmartImage src={src} alt="" seed={i + 7} className="size-full object-contain" />
+            <button
+              type="button"
+              onClick={() => onChange(value.filter((_, j) => j !== i))}
+              aria-label={`הסרת תמונה ${i + 1}`}
+              className="absolute end-1 top-1 inline-flex size-7 items-center justify-center rounded-full bg-white/90 text-ink-700 shadow-sm ring-1 ring-ink-200 transition-colors hover:text-brand-700"
+            >
+              <X aria-hidden="true" className="size-4" />
+            </button>
+          </li>
+        ))}
+        {value.length < max && (
+          <li>
+            <button
+              id={id}
+              type="button"
+              aria-labelledby={`${id}-label ${id}`}
+              aria-describedby={`${id}-hint`}
+              onClick={() => fileRef.current?.click()}
+              disabled={uploading}
+              className="flex size-24 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-ink-300 text-sm font-semibold text-ink-600 transition-colors hover:border-brand-400 hover:text-brand-700 disabled:opacity-60"
+            >
+              <ImageUp aria-hidden="true" className="size-5" />
+              {uploading ? 'מעלה…' : 'הוספה'}
+            </button>
+          </li>
+        )}
+      </ul>
+      <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => onFile(e.target.files?.[0])} />
+      <p id={`${id}-hint`} aria-live="polite" className={`mt-1.5 text-sm ${error ? 'font-medium text-brand-700' : 'text-ink-600'}`}>
+        {error || `עד ${max} תמונות נוספות. הלקוחות רואים אותן בתצוגה המוגדלת של המוצר.`}
+      </p>
+    </div>
+  );
+}
+
 function move<T>(list: T[], from: number, to: number): T[] {
   const next = [...list];
   const [item] = next.splice(from, 1);
@@ -276,6 +355,8 @@ export function CardList<T>({
   title,
   create,
   render,
+  thumb,
+  meta,
 }: {
   items: T[];
   onChange: (items: T[]) => void;
@@ -284,16 +365,28 @@ export function CardList<T>({
   title: (item: T, index: number) => string;
   create: () => T;
   render: (item: T, update: (patch: Partial<T>) => void, index: number) => ReactNode;
+  /** A small picture beside each card's title (a product's photo). */
+  thumb?: (item: T) => string;
+  /** A short note after the title (a product's price). */
+  meta?: (item: T) => string;
 }) {
   return (
     <div className="flex flex-col gap-4">
       {items.map((item, i) => (
         <section key={i} className="rounded-2xl bg-white ring-1 ring-ink-200">
-          <header className="flex items-center justify-between gap-3 border-b border-ink-100 py-2 pe-2 ps-5">
-            <h3 className="min-w-0 truncate font-bold text-ink-900">
-              <span className="font-normal text-ink-500 tabular-nums">{i + 1}. </span>
-              {title(item, i) || `${itemName} ללא שם`}
-            </h3>
+          <header className={`flex items-center justify-between gap-3 border-b border-ink-100 py-2 pe-2 ${thumb ? 'ps-2' : 'ps-5'}`}>
+            <div className="flex min-w-0 items-center gap-3">
+              {thumb && (
+                <span className="size-12 shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-ink-200">
+                  <SmartImage src={thumb(item)} alt="" seed={i + 3} className="size-full object-contain" />
+                </span>
+              )}
+              <h3 className="min-w-0 truncate font-bold text-ink-900">
+                <span className="font-normal text-ink-500 tabular-nums">{i + 1}. </span>
+                {title(item, i) || `${itemName} ללא שם`}
+                {meta?.(item) && <span className="ms-2 text-sm font-semibold text-ink-600 tabular-nums">{meta(item)}</span>}
+              </h3>
+            </div>
             <RowActions
               index={i}
               length={items.length}

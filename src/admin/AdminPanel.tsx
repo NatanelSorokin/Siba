@@ -51,7 +51,7 @@ const SECTIONS: { id: SectionId; label: string; icon: ComponentType<{ className?
   { id: 'catalog', label: 'מוצרים', icon: ShoppingBag, preview: '/', intro: 'הקטגוריות שבתפריט, וכל המוצרים שבכל אחת מהן.' },
   { id: 'checkout', label: 'תשלום ומשלוח', icon: CreditCard, preview: '', intro: 'התשלום באתר, דמי המשלוח ואיסוף עצמי.' },
   { id: 'hero', label: 'באנר ראשי', icon: Sparkles, preview: '/', intro: 'העיגול הוורוד ומדבקת המחיר בראש דף הבית.' },
-  { id: 'categories', label: 'קטגוריות', icon: LayoutGrid, preview: 'top-categories', intro: 'התמונות הגדולות שמתחת לבאנר.' },
+  { id: 'categories', label: 'קולקציות', icon: LayoutGrid, preview: 'top-categories', intro: 'התמונות הגדולות שמתחת לבאנר.' },
   { id: 'themes', label: 'מסיבות לפי נושא', icon: PartyPopper, preview: 'themes', intro: 'הכרטיסים הגדולים של מסיבות הנושא.' },
   { id: 'packages', label: 'חבילות', icon: Package, preview: 'party-in-a-box', intro: 'חבילות המסיבה, המחירים ומה כלול בכל אחת.' },
   { id: 'footer', label: 'כותרת תחתונה', icon: PanelBottom, preview: 'site-footer', intro: 'הטקסטים שבתחתית כל עמוד.' },

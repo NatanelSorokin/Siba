@@ -259,7 +259,7 @@ export default function CheckoutPage() {
   /* ------------------------------------------------------------ summary */
   const summary = (action: ReactNode) =>
     options && (
-      <aside className="flex flex-col gap-4 rounded-3xl bg-ink-50 p-6 ring-1 ring-ink-100 lg:sticky lg:top-40">
+      <aside className="flex flex-col gap-4 rounded-3xl bg-ink-50 p-5 ring-1 sm:p-6 ring-ink-100 lg:sticky lg:top-40">
         <h2 className="font-display text-2xl font-bold text-ink-900">ההזמנה שלך</h2>
         <ul className="flex flex-col gap-2 text-ink-700">
           {available.map((r) => (
@@ -319,7 +319,7 @@ export default function CheckoutPage() {
     body = <p className="text-ink-600">טוען…</p>;
   } else if (step === 'details') {
     body = (
-      <form ref={formRef} onSubmit={continueToPayment} noValidate className="grid gap-10 lg:grid-cols-[1fr_24rem] lg:items-start">
+      <form ref={formRef} onSubmit={continueToPayment} noValidate className="grid gap-6 sm:gap-10 lg:grid-cols-[1fr_24rem] lg:items-start">
         <div className="flex flex-col gap-10">
           {!options.enabled && (
             <p role="status" className="rounded-2xl bg-sun-100 p-4 text-ink-900 ring-1 ring-sun-500">
@@ -410,7 +410,7 @@ export default function CheckoutPage() {
   } else {
     const d = details;
     body = (
-      <form onSubmit={pay} className="grid gap-10 lg:grid-cols-[1fr_24rem] lg:items-start">
+      <form onSubmit={pay} className="grid gap-6 sm:gap-10 lg:grid-cols-[1fr_24rem] lg:items-start">
         <div className="flex flex-col gap-6">
           <fieldset>
             <legend className="mb-4 font-display text-2xl font-bold text-ink-900">איך משלמים?</legend>
@@ -453,7 +453,7 @@ export default function CheckoutPage() {
             </div>
           </fieldset>
 
-          <section aria-labelledby="review-title" className="rounded-3xl bg-white p-6 ring-1 ring-ink-200">
+          <section aria-labelledby="review-title" className="rounded-3xl bg-white p-5 ring-1 ring-ink-200 sm:p-6">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 id="review-title" className="font-display text-2xl font-bold text-ink-900">
                 הפרטים שלך
@@ -541,8 +541,8 @@ export default function CheckoutPage() {
   }
 
   return (
-    <section aria-labelledby="checkout-title" className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 md:pt-12">
-      <h1 ref={headingRef} tabIndex={-1} id="checkout-title" className="mb-6 font-display text-4xl font-bold text-ink-900 outline-none md:text-5xl">
+    <section aria-labelledby="checkout-title" className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 sm:pt-8 md:pt-12">
+      <h1 ref={headingRef} tabIndex={-1} id="checkout-title" className="mb-4 font-display text-[2rem] font-bold sm:mb-6 sm:text-4xl text-ink-900 outline-none md:text-5xl">
         {step === 'details' ? 'פרטים ומשלוח' : 'תשלום'}
       </h1>
       {available.length > 0 && options && (options.delivery || options.pickup) && <Steps step={step} onBack={() => goTo('details')} />}

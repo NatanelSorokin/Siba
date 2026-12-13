@@ -1,5 +1,5 @@
 import { Cake, Check, CheckCircle2, Flame, Package, Wine } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useContent } from '../content/store';
 import type { Tier } from '../content/types';
 import Confetti from './Confetti';
@@ -42,6 +42,17 @@ export default function PartyInABox({ onAddToCart }: { onAddToCart: (tier: Tier)
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  // Phones show the packages as a swipeable row: start it on the featured one, in the middle.
+  const rowRef = useRef<HTMLUListElement>(null);
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    const featured = row?.querySelector<HTMLElement>('[data-featured]');
+    if (!row || !featured || row.scrollWidth <= row.clientWidth) return;
+    const a = featured.getBoundingClientRect();
+    const b = row.getBoundingClientRect();
+    row.scrollLeft += a.left + a.width / 2 - (b.left + b.width / 2);
+  }, []);
+
   const handleAdd = (tier: Tier) => {
     onAddToCart(tier);
     setJustAdded(tier.id || tier.name);
@@ -50,16 +61,16 @@ export default function PartyInABox({ onAddToCart }: { onAddToCart: (tier: Tier)
   };
 
   return (
-    <section aria-labelledby="packages-title" className="mx-auto w-full max-w-7xl px-4 pt-20 sm:px-6 md:pt-28" id="party-in-a-box">
-      <div className="relative isolate overflow-hidden rounded-[2rem] bg-brand-50 p-5 ring-1 ring-brand-100 sm:p-8 lg:p-12">
+    <section aria-labelledby="packages-title" className="mx-auto w-full max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20 md:pt-28" id="party-in-a-box">
+      <div className="relative isolate overflow-hidden rounded-[1.5rem] bg-brand-50 p-4 ring-1 ring-brand-100 sm:rounded-[2rem] sm:p-8 lg:p-12">
         <div aria-hidden="true" className="confetti-texture pointer-events-none absolute inset-0 -z-10 opacity-70">
           <Confetti parallax count={70} seed={5} minRadius={2} maxRadius={9} className="absolute inset-0 overflow-visible" />
         </div>
         {/* Header & theme switch */}
-        <div className="flex flex-col items-start justify-between gap-6 pb-10 lg:flex-row lg:items-end">
+        <div className="flex flex-col items-start justify-between gap-4 pb-2 sm:gap-6 sm:pb-10 md:pb-10 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-              <h2 id="packages-title" className="font-display text-3xl font-bold text-ink-900 md:text-4xl">
+              <h2 id="packages-title" className="font-display text-[1.75rem] font-bold sm:text-3xl text-ink-900 md:text-4xl">
                 {packages.title}
               </h2>
               {packages.badge && (
@@ -69,7 +80,7 @@ export default function PartyInABox({ onAddToCart }: { onAddToCart: (tier: Tier)
               </span>
               )}
             </div>
-            <p className="mt-3 text-lg leading-relaxed text-ink-600">
+            <p className="mt-2 text-base leading-relaxed text-ink-600 sm:mt-3 sm:text-lg">
               {packages.text}
             </p>
           </div>
@@ -96,16 +107,21 @@ export default function PartyInABox({ onAddToCart }: { onAddToCart: (tier: Tier)
         </div>
 
         {/* Pricing tiers */}
-        <ul className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3 md:gap-5 lg:gap-6">
+        <ul
+          ref={rowRef}
+          aria-label="החבילות"
+          className="scrollbar-hide -mx-4 flex snap-x snap-mandatory items-stretch gap-3 overflow-x-auto scroll-px-4 px-4 pb-6 pt-6 sm:-mx-8 sm:scroll-px-8 sm:px-8 md:mx-0 md:grid md:snap-none md:grid-cols-3 md:gap-5 md:overflow-visible md:p-0 lg:gap-6"
+        >
           {packages.tiers.map((tier, idx) => {
             const s = toneStyles[tier.tone] ?? toneStyles.neutral;
             const added = justAdded === (tier.id || tier.name);
             return (
               <li
                 key={tier.id || idx}
-                className={`relative flex flex-col rounded-3xl bg-white p-6 lg:p-7 ${
+                data-featured={tier.featured || undefined}
+                className={`relative flex w-[82%] max-w-[22rem] shrink-0 snap-center flex-col rounded-3xl bg-white p-5 sm:w-[60%] sm:p-6 md:w-auto md:max-w-none lg:p-7 ${
                   tier.featured
-                    ? 'mt-3 shadow-[0_24px_50px_-24px_rgb(216_27_106/0.45)] ring-2 ring-brand-600 md:mt-0 md:-translate-y-3'
+                    ? 'shadow-[0_24px_50px_-24px_rgb(216_27_106/0.45)] ring-2 ring-brand-600 md:-translate-y-3'
                     : 'shadow-[0_8px_24px_-16px_rgb(33_23_42/0.25)] ring-1 ring-ink-100'
                 }`}
               >
@@ -116,12 +132,12 @@ export default function PartyInABox({ onAddToCart }: { onAddToCart: (tier: Tier)
                   </span>
                 )}
 
-                <div className="mb-5 flex items-center justify-between gap-3">
+                <div className="mb-4 flex items-center justify-between gap-3 sm:mb-5">
                   <h3 className={`text-lg font-bold ${s.name}`}>{tier.name}</h3>
                   <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${s.chip}`}>{tier.guests}</span>
                 </div>
 
-                <p className="mb-6 flex items-baseline gap-2.5">
+                <p className="mb-5 flex items-baseline gap-2.5 sm:mb-6">
                   <span className={`font-display text-5xl font-bold leading-none tabular-nums ${s.price}`}>
                     <span className="sr-only">מחיר: </span>₪{tier.price}
                   </span>
@@ -132,7 +148,7 @@ export default function PartyInABox({ onAddToCart }: { onAddToCart: (tier: Tier)
                   )}
                 </p>
 
-                <ul className="flex flex-1 flex-col gap-3 text-[0.9375rem] leading-snug text-ink-700">
+                <ul className="flex flex-1 flex-col gap-2.5 text-[0.9375rem] sm:gap-3 leading-snug text-ink-700">
                   {tier.items.map((item, i) => (
                     <li key={i} className="flex items-start gap-2.5">
                       <CheckCircle2 aria-hidden="true" className={`mt-px size-5 shrink-0 ${s.check}`} />
@@ -141,7 +157,7 @@ export default function PartyInABox({ onAddToCart }: { onAddToCart: (tier: Tier)
                   ))}
                 </ul>
 
-                <div className="mt-8 border-t border-ink-100 pt-6">
+                <div className="mt-6 border-t border-ink-100 pt-5 sm:mt-8 sm:pt-6">
                   <button
                     type="button"
                     onClick={() => handleAdd(tier)}
@@ -168,7 +184,7 @@ export default function PartyInABox({ onAddToCart }: { onAddToCart: (tier: Tier)
         </ul>
 
         {/* Price disclosure (Consumer Protection Law: total price incl. VAT; real pre-sale price) */}
-        <p className="mt-8 text-center text-sm text-ink-600">
+        <p className="mt-2 text-center text-sm text-ink-600 sm:mt-8">
           המחירים כוללים מע"מ. המחיר המחוק הוא מחיר החבילה לפני ההנחה. עלויות המשלוח מפורטות ב
           <a href="/shipping" className="font-medium text-brand-700 underline underline-offset-4">
             מדיניות המשלוחים

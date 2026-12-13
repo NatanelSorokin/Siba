@@ -15,6 +15,13 @@ export function jumpTo(target: number | HTMLElement = 0) {
   else target.scrollIntoView();
 }
 
+/** Hold the page still (behind a full-screen menu), or let it scroll again. */
+export function setScrollLocked(locked: boolean) {
+  if (locked) active?.stop();
+  else active?.start();
+  document.documentElement.style.overflow = locked ? 'hidden' : '';
+}
+
 /** Glide smoothly to the top (instantly when the visitor asked for reduced motion). */
 export function glideToTop() {
   if (active) active.scrollTo(0);

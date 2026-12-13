@@ -157,8 +157,8 @@ export default function App() {
 
       <Header />
 
-      {/* Padding matches the expanded fixed header: 2.25rem bar + logo row + 3rem nav + 2 borders (rem, so it scales with the text-size mode) */}
-      <main id="main" tabIndex={-1} className="w-full flex-1 pt-[8.625rem] outline-none md:pt-[12.125rem] lg:pt-[13.125rem]">
+      {/* Padding matches the fixed header: the slim bar + its border on phones and tablets; on desktop the expanded logo row, the 3rem category bar and two borders (rem, so it scales with the text-size mode) */}
+      <main id="main" tabIndex={-1} className="w-full flex-1 pt-[3.0625rem] outline-none sm:pt-[3.5625rem] lg:pt-[13.125rem]">
         <Page route={route} param={param} onAddTier={addTier} onAddProduct={addProduct} />
         <ComplianceChecklist />
       </main>

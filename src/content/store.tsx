@@ -43,7 +43,11 @@ export function normalize(value: unknown): SiteContent | null {
   if (!value || typeof value !== 'object' || (value as { version?: unknown }).version !== 1) return null;
   const content = fill(bundledContent, value);
   // The bundled catalog has no products to copy the shape from: check each against a blank one.
-  content.catalog.products = content.catalog.products.map((p) => fill(BLANK_PRODUCT, p));
+  content.catalog.products = content.catalog.products.map((p) => {
+    const product = fill(BLANK_PRODUCT, p);
+    product.images = product.images.filter((src): src is string => typeof src === 'string' && src !== '').slice(0, MAX_EXTRA_IMAGES);
+    return product;
+  });
   return content;
 }
 
@@ -55,8 +59,14 @@ export const BLANK_PRODUCT: Product = {
   price: '',
   oldPrice: '',
   image: '',
+  images: [],
+  brand: '',
+  color: '',
   stock: '',
 };
+
+/** Most extra photos a product may have (the server enforces the same). */
+export const MAX_EXTRA_IMAGES = 5;
 
 function readInlineContent(): SiteContent | null {
   const el = document.getElementById('site-content');

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* A real mouse: hover-only layouts (the product card's unfolding add-to-cart row). Touch screens get the always-visible version. */
+@custom-variant can-hover (@media (hover: hover) and (pointer: fine));
+
 /* ------------------------------------------------------------------
    Design tokens — derived from the logo: pink disc, sun-yellow and
    lagoon-cyan confetti, on white. "ink" is a plum-tinted neutral so
@@ -240,6 +243,87 @@
   animation: badge-bump 450ms var(--ease-out-expo);
 }
 
+/*
+ * Header button labels ("חיפוש", "סל הקניות"): gone while the header is compact, so only
+ * the icons show; when it opens up they widen, fade in and grow to full size.
+ * Phones keep just the icons (there's no room beside the logo).
+ */
+.header-label {
+  display: none;
+}
+@media (min-width: 40rem) {
+  .header-label {
+    display: inline-block;
+    overflow: hidden;
+    white-space: nowrap;
+    max-width: 9rem;
+    margin-inline-start: 0.625rem;
+    font-weight: 600;
+    transform-origin: right center;
+    transition:
+      max-width 500ms var(--ease-out-expo),
+      margin 500ms var(--ease-out-expo),
+      opacity 350ms ease-out 120ms,
+      transform 550ms var(--ease-out-expo) 60ms,
+      font-size 500ms var(--ease-out-expo);
+  }
+  [data-collapsed='true'] .header-label {
+    max-width: 0;
+    margin-inline-start: 0;
+    opacity: 0;
+    transform: scale(0.6);
+    transition-duration: 300ms, 300ms, 150ms, 300ms, 300ms;
+    transition-delay: 0ms;
+  }
+}
+/* Phone and tablet bar: the menu button's two lines, which turn into an ✕ */
+.menu-line {
+  position: absolute;
+  inset-inline: 0;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transition:
+    translate 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    rotate 320ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/*
+ * The menu and search overlays: the panel fades in, then its rows drift down into
+ * place one after another; closing is a quick fade.
+ */
+@keyframes overlay-in {
+  from { opacity: 0; }
+}
+@keyframes overlay-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.625rem);
+  }
+}
+@keyframes overlay-out {
+  to {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
+.overlay-panel:not([hidden]) {
+  animation: overlay-in 240ms ease-out;
+}
+.overlay-panel:not([hidden]) .overlay-row {
+  animation: overlay-row-in 480ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation-delay: calc(80ms + var(--i, 0) * 24ms);
+}
+.overlay-panel.is-closing {
+  animation: overlay-out 200ms ease-in forwards;
+}
+
+@media (min-width: 64rem) {
+  [data-collapsed='false'] .header-label {
+    font-size: 1.0625rem;
+  }
+}
+
 /* Cart: a sheet that slides in from the left edge (the cart button's side in RTL) */
 @keyframes sheet-in {
   from { transform: translateX(-100%); }
@@ -255,6 +339,31 @@
   background: rgb(23 15 29 / 0.45);
   animation: backdrop-in 300ms ease-out;
 }
+/* Closing: the same movement in reverse, a little quicker */
+@keyframes sheet-out {
+  to { transform: translateX(-100%); }
+}
+@keyframes backdrop-out {
+  to { opacity: 0; }
+}
+.cart-sheet.is-closing[open] {
+  animation: sheet-out 300ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.cart-sheet.is-closing::backdrop {
+  animation: backdrop-out 300ms ease-in forwards;
+}
+
+/* A product's close-up view: fades and rises a little */
+@keyframes quick-view-in {
+  from { opacity: 0; transform: translateY(0.75rem) scale(0.98); }
+}
+.quick-view[open] {
+  animation: quick-view-in 260ms var(--ease-out-expo);
+}
+.quick-view::backdrop {
+  background: rgb(23 15 29 / 0.45);
+  animation: backdrop-in 240ms ease-out;
+}
 
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -265,7 +374,14 @@
   .hero-disc,
   .badge-bump,
   .cart-sheet[open],
-  .cart-sheet::backdrop {
+  .cart-sheet::backdrop,
+  .cart-sheet.is-closing[open],
+  .cart-sheet.is-closing::backdrop,
+  .quick-view[open],
+  .quick-view::backdrop,
+  .overlay-panel:not([hidden]),
+  .overlay-panel:not([hidden]) .overlay-row,
+  .overlay-panel.is-closing {
     animation: none;
   }
   .sticker {
@@ -274,6 +390,10 @@
   }
   .confetti-layer {
     transform: none !important;
+  }
+  .header-label,
+  .menu-line {
+    transition: none !important;
   }
   /* keep state changes (colour, opacity) but drop movement */
   .motion-zoom {
@@ -319,7 +439,8 @@ html.a11y-no-motion body {
 }
 html.a11y-no-motion *,
 html.a11y-no-motion *::before,
-html.a11y-no-motion *::after {
+html.a11y-no-motion *::after,
+html.a11y-no-motion *::backdrop {
   animation: none !important;
   transition: none !important;
 }

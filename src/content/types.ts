@@ -76,7 +76,13 @@ export type Product = {
   price: string;
   /** The real price before a discount; empty when there is none */
   oldPrice: string;
+  /** The main photo, shown on the category page */
   image: string;
+  /** More photos, shown in the product's close-up view (up to 5) */
+  images: string[];
+  /** For the category page's filters; empty = not set */
+  brand: string;
+  color: string;
   /**
    * How many may still be bought, filled in by the server from its stock records
    * (capped at 20). "" = stock isn't tracked; "0" = sold out. Edited in the admin's

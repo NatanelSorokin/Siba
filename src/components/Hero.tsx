@@ -29,18 +29,18 @@ export default function Hero() {
         <Confetti animate parallax count={120} seed={11} minRadius={3} maxRadius={14} className="absolute inset-0 overflow-visible" />
       </div>
 
-      <div className="mx-auto flex max-w-7xl flex-col items-center px-4 pb-24 pt-8 sm:px-6 md:pb-20 md:pt-12">
+      <div className="mx-auto flex max-w-7xl flex-col items-center px-4 pb-20 pt-5 sm:px-6 sm:pb-24 sm:pt-8 md:pb-20 md:pt-12">
         <div className="relative">
           {/* The logo's pink disc, with its thin white inner ring */}
-          <div className="hero-disc relative flex w-full max-w-[34rem] flex-col items-center justify-center rounded-[2.75rem] bg-brand-600 px-6 pb-32 pt-12 text-center text-white shadow-[0_40px_80px_-40px_rgb(140_15_72/0.65)] md:aspect-square md:w-[32rem] md:rounded-full md:px-16 md:py-0 lg:w-[35rem]">
+          <div className="hero-disc relative flex w-full max-w-[34rem] flex-col items-center justify-center rounded-[2.75rem] bg-brand-600 px-5 pb-28 pt-10 text-center sm:px-6 sm:pb-32 sm:pt-12 text-white shadow-[0_40px_80px_-40px_rgb(140_15_72/0.65)] md:aspect-square md:w-[32rem] md:rounded-full md:px-16 md:py-0 lg:w-[35rem]">
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-3 rounded-[2.25rem] border-2 border-white/90 md:inset-4 md:rounded-full"
             />
 
-            <h1 id="hero-title" className="relative font-display text-[2.5rem] font-bold leading-[1.05] md:text-5xl lg:text-[3.5rem]">
+            <h1 id="hero-title" className="relative font-display text-[2.25rem] font-bold leading-[1.05] sm:text-[2.5rem] md:text-5xl lg:text-[3.5rem]">
               {hero.eyebrow && (
-              <span lang={eyebrowLang} className="mb-3 block text-2xl font-bold tracking-wide text-sun-300 lg:text-[1.75rem]">
+              <span lang={eyebrowLang} className="mb-2 block text-xl font-bold tracking-wide sm:mb-3 sm:text-2xl text-sun-300 lg:text-[1.75rem]">
                 {hero.eyebrow}
               </span>
               )}
@@ -80,7 +80,7 @@ export default function Hero() {
           </div>
 
           {/* Desktop: overlaps the disc's lower-left edge. Mobile: hangs off the card's bottom. */}
-          {hero.sticker.show && <Sticker sticker={hero.sticker} className="absolute -bottom-16 left-2 size-44 md:-bottom-2 md:-left-24 md:size-52 lg:-left-28 lg:size-56" />}
+          {hero.sticker.show && <Sticker sticker={hero.sticker} className="absolute -bottom-14 left-1 size-40 sm:-bottom-16 sm:left-2 sm:size-44 md:-bottom-2 md:-left-24 md:size-52 lg:-left-28 lg:size-56" />}
         </div>
       </div>
     </section>
